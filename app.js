@@ -617,7 +617,7 @@ function updateDashboardMonth(month) {
 
 function renderDashboard() {
   const selectedMonth = state.dashboardMonth;
-  const currentBalance = balanceAtToday(monthEndDateString(selectedMonth));
+  const currentBalance = balanceAtMonthEnd(selectedMonth);
   const monthTransactions = cashflowOccurrencesForMonth(selectedMonth);
   const income = monthTransactions.filter(item => item.type === 'income').reduce((total, item) => total + item.amount, 0);
   const expenses = monthTransactions.filter(item => item.type === 'expense').reduce((total, item) => total + item.amount, 0);
