@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
+  <meta name="description" content="Organize suas despesas, acompanhe seu saldo e planeje seu fluxo de caixa.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Meu Bolso">
+  <title>Meu Bolso — Controle financeiro</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <script src="xlsx.full.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegação principal">
+      <a class="brand" href="#" aria-label="Meu Bolso, início">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 7.5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5A2.5 2.5 0 0 1 2.5 17V6A2.5 2.5 0 0 1 5 3.5h12"/><path d="M16 13h4.5M6 3.5h10M6 3.5v4"/></svg>
+        </span>
+        <span>meu<span class="brand-accent">bolso</span></span>
+      </a>
+
+      <div class="nav-caption">MENU</div>
+      <nav class="main-nav">
+        <button class="nav-link active" data-view="dashboard" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5"/><rect x="13.5" y="10.5" width="7" height="10" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+          Visão geral
+        </button>
+        <button class="nav-link" data-view="transactions" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-12A1.5 1.5 0 0 1 5 19V5.5A2 2 0 0 1 7 3.5Z"/><path d="M14.5 3.5V8h4.5M8.5 12h7M8.5 16h7"/></svg>
+          Lançamentos
+        </button>
+        <button class="nav-link" data-view="cashflow" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5h17M3.5 12h17M3.5 18.5h17"/><circle cx="8" cy="5.5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18.5" r="2"/></svg>
+          Fluxo de caixa
+        </button>
+      </nav>
+
+      <div class="sidebar-note">
+        <span class="note-icon" aria-hidden="true">✦</span>
+        <strong>Pequenos passos,<br>grandes conquistas.</strong>
+        <span>Cuide bem do seu dinheiro.</span>
+      </div>
+      <div class="sidebar-footer"><span class="status-dot"></span> Seus dados ficam neste dispositivo</div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="mobile-brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5A2.5 2.5 0 0 1 2.5 17V6A2.5 2.5 0 0 1 5 3.5h12"/><path d="M16 13h4.5M6 3.5h10M6 3.5v4"/></svg></span>
+          <span>meu<span class="brand-accent">bolso</span></span>
+        </div>
+        <div class="breadcrumb"><span>Meu espaço</span><span class="breadcrumb-slash">/</span><strong id="breadcrumb-current">Visão geral</strong></div>
+        <div class="topbar-actions">
+          <span class="today-label" id="today-label"></span>
+          <button class="avatar" type="button" aria-label="Perfil">M</button>
+        </div>
+      </header>
+
+      <div class="page-container">
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow" id="greeting">SEU RESUMO FINANCEIRO</p>
+            <h1 id="page-title">Visão geral</h1>
+            <p class="page-subtitle" id="page-subtitle">Acompanhe seu dinheiro com mais clareza e tranquilidade.</p>
+          </div>
+          <div class="page-heading-actions">
+            <div class="month-navigation dashboard-month-navigation" id="dashboard-month-control">
+              <span aria-hidden="true">Mês</span>
+              <button class="month-nav-button" type="button" data-dashboard-month-shift="-1" aria-label="Mês anterior da Visão geral">&lt;</button>
+              <label class="month-picker dashboard-month-picker">
+                <span class="sr-only">Mês de referência da Visão geral</span>
+                <input id="dashboard-month" type="month" aria-label="Mês de referência da Visão geral">
+              </label>
+              <button class="month-nav-button" type="button" data-dashboard-month-shift="1" aria-label="Próximo mês da Visão geral">&gt;</button>
+            </div>
+            <button class="button button-primary" id="new-transaction" type="button">
+              <span class="button-plus" aria-hidden="true">+</span> Novo lançamento
+            </button>
+          </div>
+        </section>
+
+        <section id="dashboard-view" class="view-panel">
+          <div class="summary-grid">
+            <article class="summary-card balance-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Saldo final do mês</span>
+                <span class="summary-icon balance-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M3.5 7.5h17v12a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-12Z"/><path d="M3.5 7.5V5a1 1 0 0 1 1-1h14M16 13h4.5"/><circle cx="16" cy="13" r=".7"/></svg>
+                </span>
+              </div>
+              <strong class="summary-value" id="current-balance">R$ 0,00</strong>
+              <div class="summary-foot"><span class="balance-caption" id="balance-caption">Saldo acumulado das contas</span></div>
+            </article>
+            <article class="summary-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Receitas do mês selecionado</span>
+                <span class="summary-icon income-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg>
+                </span>
+              </div>
+              <strong class="summary-value" id="month-income">R$ 0,00</strong>
+              <div class="summary-foot"><span class="foot-indicator positive">↗</span><span id="income-count">0 lançamentos</span></div>
+            </article>
+            <article class="summary-card">
+              <div class="summary-card-top">
+                <span class="summary-label">Despesas do mês selecionado</span>
+                <span class="summary-icon expense-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 5v14M17.5 13.5 12 19l-5.5-5.5"/></svg>
+                </span>
+              </div>
+              <strong class="summary-value" id="month-expenses">R$ 0,00</strong>
+              <div class="summary-foot"><span class="foot-indicator negative">↘</span><span id="expense-count">0 lançamentos</span></div>
+            </article>
+          </div>
+
+          <div class="charts-grid">
+            <article class="panel balance-chart-panel">
+              <div class="panel-heading">
+                <div><h2>Saldo previsto</h2><p id="balance-chart-description">Projeção do seu saldo nos próximos meses</p></div>
+                <span class="chart-legend"><i></i> Saldo</span>
+              </div>
+              <div class="chart-wrap" id="balance-chart" role="img" aria-label="Gráfico de saldo previsto por mês"></div>
+            </article>
+            <article class="panel category-panel">
+              <div class="panel-heading category-panel-heading">
+                <div><h2>Despesas por categoria</h2><p id="category-month-description">Distribuição das despesas no mês selecionado</p></div>
+              </div>
+              <div class="category-chart-wrap" id="category-chart" role="img" aria-label="Gráfico de despesas por categoria"></div>
+              <div class="category-legend" id="category-legend"></div>
+            </article>
+          </div>
+
+          <section class="panel cards-panel">
+            <div class="panel-heading">
+              <div><h2>Meus cartões</h2><p id="card-month-description">Fatura prevista no mês selecionado e total das compras registradas</p></div>
+            </div>
+            <div class="credit-cards-grid" id="credit-cards"></div>
+          </section>
+
+          <section class="panel accounts-panel">
+            <div class="panel-heading">
+              <div><h2>Minhas contas</h2><p id="account-month-description">Saldo de cada conta no mês selecionado</p></div>
+            </div>
+            <div class="account-balances-grid" id="account-balances"></div>
+          </section>
+
+          <section class="panel recent-panel">
+            <div class="panel-heading">
+              <div><h2>Últimos lançamentos</h2><p>Suas movimentações mais recentes</p></div>
+              <button class="text-button" type="button" data-go="transactions">Ver todos <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>DESCRIÇÃO</th><th>CATEGORIA</th><th>DATA</th><th>CONTA</th><th class="align-right">VALOR</th></tr></thead>
+                <tbody id="recent-transactions"></tbody>
+              </table>
+              <div class="empty-state compact-empty" id="recent-empty" hidden>
+                <span class="empty-icon" aria-hidden="true">↗</span>
+                <strong>Nenhum lançamento por aqui ainda</strong>
+                <span>Adicione sua primeira receita ou despesa para começar.</span>
+                <button class="text-button" type="button" data-new-transaction>Adicionar lançamento <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <section id="transactions-view" class="view-panel" hidden>
+          <section class="panel listing-panel">
+            <div class="listing-toolbar">
+              <div class="search-wrap">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+                <input id="transaction-search" type="search" placeholder="Buscar lançamento..." aria-label="Buscar lançamento">
+              </div>
+              <div class="transactions-toolbar-actions">
+                <div class="toolbar-filters">
+                  <select id="type-filter" aria-label="Filtrar por movimento">
+                    <option value="all">Todos os movimentos</option><option value="income">Entradas</option><option value="expense">Saídas</option>
+                  </select>
+                  <select id="month-filter" aria-label="Filtrar por mês"><option value="all">Todos os meses</option></select>
+                  <select id="category-filter" aria-label="Filtrar por categoria"><option value="all">Todas as categorias</option></select>
+                </div>
+                <button class="button button-secondary" id="import-excel-button" type="button">Importar Excel</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>DESCRIÇÃO</th><th>CATEGORIA</th><th>DATA</th><th>CONTA</th><th>PAGAMENTO</th><th class="align-right">VALOR</th><th><span class="sr-only">Ações</span></th></tr></thead>
+                <tbody id="all-transactions"></tbody>
+              </table>
+              <div class="empty-state" id="transactions-empty" hidden>
+                <span class="empty-icon" aria-hidden="true">⌕</span>
+                <strong id="transactions-empty-title">Nenhum lançamento encontrado</strong>
+                <span id="transactions-empty-copy">Experimente ajustar os filtros ou adicione um novo lançamento.</span>
+                <button class="button button-primary" type="button" data-new-transaction>Novo lançamento</button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <section id="cashflow-view" class="view-panel" hidden>
+          <section class="cashflow-overview">
+            <article class="cashflow-highlight">
+              <div class="cashflow-highlight-top">
+                <div><span class="summary-label">Saldo do mês</span><p id="cashflow-month-label">Este mês</p></div>
+                <strong id="cashflow-net">R$ 0,00</strong>
+              </div>
+              <div class="cashflow-balances">
+                <span>Saldo inicial<strong id="cashflow-opening">R$ 0,00</strong></span>
+                <span>Saldo final<strong id="cashflow-closing">R$ 0,00</strong></span>
+              </div>
+            </article>
+            <div class="cashflow-mini-card">
+              <span>Entradas</span>
+              <strong class="positive-text" id="cashflow-income">R$ 0,00</strong>
+              <small class="cashflow-rateio">Entradas por rateio <strong id="cashflow-rateio-income">R$ 0,00</strong></small>
+            </div>
+            <div class="cashflow-mini-card"><span>Saídas</span><strong class="negative-text" id="cashflow-expenses">R$ 0,00</strong></div>
+          </section>
+          <section class="panel listing-panel">
+            <div class="panel-heading cashflow-heading">
+              <div><h2>Extrato de movimentações</h2><p>Todas as operações organizadas por dia</p></div>
+              <div class="cashflow-controls">
+                <div class="month-navigation">
+                  <button class="month-nav-button" type="button" data-month-shift="-1" aria-label="Mês anterior">‹</button>
+                  <label class="month-picker"><span class="sr-only">Mês do fluxo de caixa</span><input id="cashflow-month" type="month"></label>
+                  <button class="month-nav-button" type="button" data-month-shift="1" aria-label="Próximo mês">›</button>
+                  <button class="month-current-button" type="button" data-month-current>Mês atual</button>
+                </div>
+                <div class="toolbar-filters">
+                  <label class="sr-only" for="cashflow-category">Filtrar por categoria no fluxo de caixa</label>
+                  <select id="cashflow-category"><option value="all">Todas as categorias</option></select>
+                </div>
+              </div>
+            </div>
+            <div class="table-wrap cashflow-table-wrap" id="cashflow-table-wrap">
+              <table class="cashflow-table">
+                <thead><tr><th>DATA</th><th>MOVIMENTO</th><th>CONTA</th><th>DESCRIÇÃO</th><th class="align-right">VALOR</th><th>FORMA DE PAGAMENTO</th><th>PARCELA</th><th>TIPO</th><th>CATEGORIA</th></tr></thead>
+                <tbody id="cashflow-groups"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="cashflow-empty" hidden>
+              <span class="empty-icon" aria-hidden="true">▤</span>
+              <strong id="cashflow-empty-title">Nenhuma movimentação neste mês</strong>
+              <span id="cashflow-empty-copy">Quando você adicionar lançamentos, eles aparecerão aqui por dia.</span>
+              <button class="button button-primary" type="button" data-new-transaction>Novo lançamento</button>
+            </div>
+          </section>
+        </section>
+
+        <footer class="page-footer"><span>Feito para deixar sua vida financeira mais leve.</span><span>Seus dados são armazenados apenas neste dispositivo.</span></footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="transaction-dialog" id="transaction-dialog" aria-labelledby="dialog-title">
+    <form id="transaction-form" novalidate>
+      <div class="dialog-heading">
+        <div><p class="eyebrow">SEU DINHEIRO, SOB CONTROLE</p><h2 id="dialog-title">Novo lançamento</h2></div>
+        <button class="icon-button dialog-close" type="button" aria-label="Fechar">×</button>
+      </div>
+      <div class="movement-switch" role="group" aria-label="Tipo de movimento">
+        <button class="movement-option selected" data-movement="expense" type="button">↘ &nbsp; Despesa</button>
+        <button class="movement-option" data-movement="income" type="button">↗ &nbsp; Receita</button>
+      </div>
+      <input id="movement-value" name="type" type="hidden" value="expense">
+      <div class="form-grid">
+        <label class="field field-wide">Descrição<input name="description" type="text" placeholder="Ex.: Conta de luz" maxlength="80" required></label>
+        <label class="field">Valor (R$)<span class="amount-input"><span>R$</span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00" required></span></label>
+        <label class="field">Data<input name="date" type="date" required></label>
+        <label class="field">Conta<select name="account" required><option value="" disabled selected>Selecione uma conta</option><option>Nubank</option><option>Santander</option><option>Bradesco</option><option>Inter</option></select></label>
+        <label class="field">Categoria<select name="category" id="category-select" required></select></label>
+        <label class="field">Forma de pagamento<select name="payment" id="payment-select" required><option value="cash">À vista</option><option value="credit">Cartão de crédito</option></select></label>
+        <label class="field" id="credit-card-field" hidden>Cartão<select name="creditCard" id="credit-card-select"><option value="">Selecione o cartão</option></select></label>
+        <label class="field" id="installments-field">Parcelas<select name="installments" id="installments-select"></select></label>
+        <label class="field">Tipo<select name="recurrence"><option value="variable">Variável</option><option value="fixed">Fixo</option></select></label>
+        <div class="field field-wide rateio-section" id="rateio-section">
+          <label class="rateio-toggle" for="rateio-enabled">
+            <input id="rateio-enabled" name="rateioEnabled" type="checkbox">
+            <span>Ratear parte desta despesa com alguém</span>
+          </label>
+          <div class="rateio-details" id="rateio-details" hidden>
+            <label class="field">Nome do rateio
+              <input id="rateio-name" name="rateioName" type="text" maxlength="50" placeholder="Ex.: Esposa, filho" disabled>
+            </label>
+            <label class="field">Percentual rateado (%)
+              <input id="rateio-percent" name="rateioPercent" type="number" min="0.01" max="100" step="0.01" value="50" disabled>
+            </label>
+          </div>
+          <span class="rateio-hint">Cada despesa pode ter um destinatário, com nome diferente em outros lançamentos. A receita segue a mesma conta e data de cada parcela/recorrência; a fatura do cartão permanece integral.</span>
+        </div>
+      </div>
+      <p class="form-hint" id="payment-hint">O lançamento à vista entra diretamente no saldo da conta.</p>
+      <p class="form-hint">Lançamentos fixos se repetem mensalmente a partir da data informada, até serem excluídos.</p>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button button-secondary dialog-cancel" type="button">Cancelar</button>
+        <button class="button button-primary" id="save-transaction" type="submit">Salvar lançamento <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="transaction-dialog excel-import-dialog" id="excel-import-dialog" aria-labelledby="excel-import-title">
+    <div class="dialog-heading">
+      <div><p class="eyebrow">IMPORTAÇÃO LOCAL</p><h2 id="excel-import-title">Importar Excel</h2></div>
+      <button class="icon-button" id="close-excel-import" type="button" aria-label="Fechar">×</button>
+    </div>
+    <p class="excel-import-intro">Selecione uma planilha .xlsx, .xls ou .csv. O app lê a primeira aba e a primeira linha preenchida como cabeçalho. A ordem pode variar, mas os nomes das colunas devem corresponder. O arquivo não é enviado para nenhum servidor.</p>
+    <p class="excel-import-columns"><strong>Colunas:</strong> Data | Movimento | Conta | Descrição | Valor (R$) | Forma de pagamento | Cartão | Parcelas | Tipo | Categoria</p>
+    <label class="excel-import-mode">Valor nas compras parceladas
+      <select id="excel-import-installment-mode">
+        <option value="total">Valor (R$) é o total da compra</option>
+        <option value="per-installment">Valor (R$) é por parcela; Parcelas indica as restantes</option>
+      </select>
+    </label>
+    <p class="excel-import-hint">Se Cartão estiver preenchido, a compra será tratada como crédito, mesmo que Forma de pagamento diga “À vista”. Tipo vazio vira Variável; categoria vazia vira Salário para entradas e Outros para despesas. Categorias personalizadas são preservadas. Lançamentos fixos no crédito se repetem mensalmente; Parcelas é ignorado.</p>
+    <label class="button button-secondary excel-file-picker" for="excel-import-file">Selecionar arquivo</label>
+    <input id="excel-import-file" type="file" accept=".xlsx,.xls,.csv" hidden>
+    <p class="excel-import-file-name" id="excel-import-file-name">Nenhum arquivo selecionado</p>
+    <p class="excel-import-status" id="excel-import-status" role="status" aria-live="polite">Selecione uma planilha para validar os lançamentos.</p>
+    <ul class="excel-import-errors" id="excel-import-errors" hidden></ul>
+    <div class="table-wrap excel-import-preview-wrap" id="excel-import-preview-wrap" hidden>
+      <table class="excel-import-preview-table">
+        <thead><tr><th>DATA</th><th>MOVIMENTO</th><th>CONTA</th><th>DESCRIÇÃO</th><th class="align-right">VALOR/PARCELA</th><th>PAGAMENTO</th><th>CARTÃO</th><th>PARCELAS</th><th>TIPO</th><th>CATEGORIA</th></tr></thead>
+        <tbody id="excel-import-preview"></tbody>
+      </table>
+    </div>
+    <div class="dialog-actions">
+      <button class="button button-secondary" id="cancel-excel-import" type="button">Cancelar</button>
+      <button class="button button-primary" id="confirm-excel-import" type="button" disabled>Importar lançamentos</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
