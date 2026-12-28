@@ -336,6 +336,8 @@ tbody tr:last-child td { border-bottom: 0; }
   .month-picker input { width: 138px; height: 32px; }
   .cashflow-table { min-width: 1000px; }
   .transaction-dialog { padding: 22px 18px 19px; }
+  #transaction-form input:not([type="checkbox"]),
+  #transaction-form select { font-size: 16px; }
   .form-grid { gap: 12px 9px; }
   .dialog-actions .button { padding: 0 11px; }
 }
